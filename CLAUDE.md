@@ -113,7 +113,7 @@ Hecho y pendiente de comprobar en la app real:
 
 Aprobado, por hacer: nada.
 
-Pendiente de Moisés: configurar CORS en el bucket (instrucciones dadas el 13/12/2026) y pulsar «Rehacer miniaturas» en Ajustes → Datos estudio. Hasta entonces las 198 fotos antiguas siguen con la miniatura pequeña.
+CORS del bucket configurado el 13/12/2026 desde Cloud Shell con la cuenta de Google propietaria del proyecto (la de gmail, no la de Valsea, que no tiene acceso): solo `GET` desde `https://catalogo.nosh.studio` y `https://nosh-studio-catalogo.vercel.app`. Si la app cambia de dirección, hay que añadirla ahí. Las 371 miniaturas (incluida la papelera) se rehicieron ese día a 800 px.
 
 Recomendaciones que Moisés aún no ha leído (se las propuse el 24 de noviembre de 2026; no empezar hasta que las apruebe):
 
