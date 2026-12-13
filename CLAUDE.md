@@ -44,7 +44,7 @@ npm run build   # comprobar siempre antes de subir
 
 **Firestore**
 
-- `photos/{id}`: `url`, `thumbnailUrl`, `originalUrl`, `storagePath`, `thumbnailPath`, `originalPath`, `originalName`, `originalSize`, `projectName`, `clientName`, `tags` (lista de textos), `featured`, `deleted`, `deletedAt`, `order`, `uploadedBy`, `createdAt` (ISO).
+- `photos/{id}`: `url`, `thumbnailUrl`, `thumbVersion`, `originalUrl`, `storagePath`, `thumbnailPath`, `originalPath`, `originalName`, `originalSize`, `projectName`, `clientName`, `tags` (lista de textos), `featured`, `deleted`, `deletedAt`, `order`, `uploadedBy`, `createdAt` (ISO).
 - `settings/categories`: `{ list: [{ name, tags: [] }] }`. Las categorías son grupos de etiquetas editables desde Ajustes; `defaultCategories.js` solo se usa para crear el documento la primera vez.
 - `settings/studio`: `{ name, logoUrl }`.
 - `users/{uid}`: perfil, creado en el primer inicio de sesión.
@@ -55,7 +55,11 @@ Las reglas de Firestore y de Storage exigen usuario autenticado para leer y escr
 
 ## Lo que no se ve leyendo el código
 
-**Cada foto son tres archivos.** Al subir, el navegador genera una miniatura (400 px, para la cuadrícula) y una versión de pantalla (2560 px, 1,5 MB, para el visor y el editor), y sube además el original intacto para poder descargarlo. El original se sube con `Content-Disposition: attachment` para que el enlace lo descargue en vez de abrirlo. Las fotos anteriores a este cambio no tienen original: por eso el botón de descarga solo aparece si existe `originalUrl`. Cualquier código que borre una foto tiene que borrar los tres archivos.
+**Cada foto son tres archivos.** Al subir, el navegador genera una miniatura (800 px y unos 200 KB, para la cuadrícula) y una versión de pantalla (2560 px, 1,5 MB, para el visor y el editor), y sube además el original intacto para poder descargarlo. El original se sube con `Content-Disposition: attachment` para que el enlace lo descargue en vez de abrirlo. Las fotos anteriores a este cambio no tienen original: por eso el botón de descarga solo aparece si existe `originalUrl`. Cualquier código que borre una foto tiene que borrar los tres archivos.
+
+**Miniaturas de 800 px desde el 13/12/2026.** Antes eran de 400 px y 50 KB y se veían pixeladas en el móvil y en pantallas Retina. Las fotos nuevas llevan `thumbVersion: 2`. Las antiguas se rehacen desde Ajustes → Datos estudio → Miniaturas (`utils/thumbnails.js`): lee la versión de pantalla del almacén con `getBlob`, genera la miniatura y la sube encima de la antigua. Se puede repetir; solo trabaja con las que faltan. Leer del almacén desde la app exige CORS en el bucket (`gs://nosh-studio-catalogo.firebasestorage.app`), que se configura una vez en Google Cloud, fuera del repo. Sin CORS falla la primera lectura y avisa sin tocar nada. En la vista previa, `?nocors` imita ese fallo.
+
+**Móvil.** Por debajo de 640 px (`utils/useIsMobile.js`) la cuadrícula pasa a dos columnas, Subir y Seleccionar quedan como iconos, el contador se oculta y los filtros van en una sola fila que se desliza; la categoría abierta enseña sus etiquetas debajo, a todo lo ancho. Las etiquetas largas saltan de línea en el editor, al subir y en la barra de selección.
 
 **El orden es manual y compartido.** `src/utils/photoOrder.js` ordena por una clave numérica: el campo `order` si existe, o la fecha de subida en milisegundos si no. Clave más alta, más arriba. Así las fotos antiguas, que no tienen `order`, conservan su sitio sin migración. Arrastrar una foto en Gestión le asigna una clave a medio camino entre sus nuevas vecinas, con una sola escritura; si no queda hueco, se renumeran todas. Las tandas nuevas entran arriba en el orden en que se seleccionaron los archivos. El orden de Presentación es el mismo. El arrastre usa la API nativa de arrastrar y soltar, que no funciona en pantallas táctiles; se dejó así a propósito porque Gestión se usa en escritorio.
 
@@ -108,6 +112,8 @@ Hecho y pendiente de comprobar en la app real:
 ## Pendiente
 
 Aprobado, por hacer: nada.
+
+Pendiente de Moisés: configurar CORS en el bucket (instrucciones dadas el 13/12/2026) y pulsar «Rehacer miniaturas» en Ajustes → Datos estudio. Hasta entonces las 198 fotos antiguas siguen con la miniatura pequeña.
 
 Recomendaciones que Moisés aún no ha leído (se las propuse el 24 de noviembre de 2026; no empezar hasta que las apruebe):
 

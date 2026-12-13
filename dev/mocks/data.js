@@ -1,7 +1,7 @@
 // Datos de ejemplo para la vista previa. Nada de esto es real.
 const tones = ['#C1B6A8', '#8A8378', '#4D4B46', '#D9D2C9', '#A89F92', '#6B665E', '#E4DED6'];
 
-function picture(i, w, h) {
+export function picture(i, w, h) {
   const a = tones[i % tones.length];
   const b = tones[(i * 3 + 2) % tones.length];
   const svg =

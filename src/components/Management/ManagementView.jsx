@@ -5,10 +5,11 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { useAuth } from '../../contexts/AuthContext';
-import { compressImage, generateThumbnail, safeFilename } from '../../utils/imageCompressor';
+import { compressImage, generateThumbnail, safeFilename, THUMBNAIL_VERSION } from '../../utils/imageCompressor';
 import { sortPhotos, computeMove, ordersForNewBatch } from '../../utils/photoOrder';
 import { filterPhotos, photoCountLabel } from '../../utils/search';
 import { downloadOriginals } from '../../utils/download';
+import { useIsMobile } from '../../utils/useIsMobile';
 import { colors, fonts, commonStyles } from '../../styles/theme';
 import SearchBar from '../Common/SearchBar';
 import TagFilter from '../Common/TagFilter';
@@ -46,6 +47,7 @@ function describeUploadError(err, file) {
 
 export default function ManagementView({ categories }) {
   const { currentUser } = useAuth();
+  const isMobile = useIsMobile();
   const [photos, setPhotos] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
@@ -143,6 +145,7 @@ export default function ManagementView({ categories }) {
         await addDoc(collection(db, 'photos'), {
           url,
           thumbnailUrl,
+          thumbVersion: THUMBNAIL_VERSION,
           originalUrl,
           storagePath: paths.photo,
           thumbnailPath: paths.thumbnail,
@@ -297,23 +300,30 @@ export default function ManagementView({ categories }) {
           </div>
           <button
             onClick={() => setShowUpload(true)}
-            style={{ ...commonStyles.button, ...commonStyles.buttonPrimary }}
+            title="Subir fotos"
+            style={{
+              ...commonStyles.button,
+              ...commonStyles.buttonPrimary,
+              ...(isMobile ? styles.iconButton : {}),
+            }}
           >
             <Upload size={16} />
-            <span style={styles.btnLabel}>Subir</span>
+            {!isMobile && <span>Subir</span>}
           </button>
           <button
             onClick={() => {
               setSelectMode(!selectMode);
               setSelectedIds([]);
             }}
+            title={selectMode ? 'Cancelar selección' : 'Seleccionar fotos'}
             style={{
               ...commonStyles.button,
               ...(selectMode ? commonStyles.buttonPrimary : commonStyles.buttonSecondary),
+              ...(isMobile ? styles.iconButton : {}),
             }}
           >
             {selectMode ? <X size={16} /> : <CheckSquare size={16} />}
-            <span style={styles.btnLabel}>{selectMode ? 'Cancelar' : 'Seleccionar'}</span>
+            {!isMobile && <span>{selectMode ? 'Cancelar' : 'Seleccionar'}</span>}
           </button>
         </div>
 
@@ -324,8 +334,9 @@ export default function ManagementView({ categories }) {
             onToggleTag={toggleTag}
             showFeatured={showFeatured}
             onToggleFeatured={() => setShowFeatured(!showFeatured)}
+            compact={isMobile}
           />
-          {!loading && (
+          {!loading && !isMobile && (
             <span style={styles.count}>
               {photoCountLabel(filteredPhotos.length, photos.length)}
             </span>
@@ -425,6 +436,7 @@ const styles = {
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: '16px',
+    minWidth: 0,
   },
   count: {
     flexShrink: 0,
@@ -441,8 +453,9 @@ const styles = {
     gap: '8px',
     alignItems: 'center',
   },
-  btnLabel: {
-    display: 'inline',
+  iconButton: {
+    padding: '10px 12px',
+    flexShrink: 0,
   },
   loading: {
     textAlign: 'center',

@@ -4,6 +4,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { colors, fonts, radius, commonStyles } from '../../styles/theme';
 import { Upload, Save, Image } from 'lucide-react';
+import ThumbnailRebuild from './ThumbnailRebuild';
 
 export default function StudioSettings({ settings, onUpdate }) {
   const [name, setName] = useState(settings?.name || 'Nosh Studio');
@@ -101,6 +102,8 @@ export default function StudioSettings({ settings, onUpdate }) {
           Recomendación: logo apaisado en formato PNG con fondo transparente.
         </p>
       </div>
+
+      <ThumbnailRebuild />
     </div>
   );
 }

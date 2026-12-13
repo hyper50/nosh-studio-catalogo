@@ -4,12 +4,14 @@ import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
 import { colors, fonts } from '../../styles/theme';
 import { sortPhotos } from '../../utils/photoOrder';
 import { filterPhotos, photoCountLabel } from '../../utils/search';
+import { useIsMobile } from '../../utils/useIsMobile';
 import SearchBar from '../Common/SearchBar';
 import TagFilter from '../Common/TagFilter';
 import PhotoGrid from '../Gallery/PhotoGrid';
 import PhotoViewer from '../Gallery/PhotoViewer';
 
 export default function PresentationView({ categories }) {
+  const isMobile = useIsMobile();
   const [photos, setPhotos] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState([]);
@@ -54,8 +56,9 @@ export default function PresentationView({ categories }) {
             onToggleTag={toggleTag}
             showFeatured={showFeatured}
             onToggleFeatured={() => setShowFeatured(!showFeatured)}
+            compact={isMobile}
           />
-          {!loading && (
+          {!loading && !isMobile && (
             <span style={styles.count}>
               {photoCountLabel(filteredPhotos.length, photos.length)}
             </span>

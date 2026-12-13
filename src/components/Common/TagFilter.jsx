@@ -2,76 +2,114 @@ import { useState } from 'react';
 import { colors, radius, fonts, commonStyles } from '../../styles/theme';
 import { ChevronDown, ChevronUp, Star } from 'lucide-react';
 
-export default function TagFilter({ categories, selectedTags, onToggleTag, showFeatured, onToggleFeatured }) {
+/**
+ * Botones de filtro: Destacadas y uno por categoría, que despliega sus etiquetas.
+ *
+ * En escritorio cada categoría abre un menú flotante bajo su botón. En móvil
+ * (`compact`) los botones van en una sola fila que se desliza con el dedo, y
+ * las etiquetas de la categoría abierta aparecen debajo, a todo lo ancho: un
+ * menú flotante quedaría recortado dentro de una fila que se desliza.
+ */
+export default function TagFilter({
+  categories,
+  selectedTags,
+  onToggleTag,
+  showFeatured,
+  onToggleFeatured,
+  compact = false,
+}) {
   const [expandedGroups, setExpandedGroups] = useState({});
 
   function toggleGroup(groupName) {
-    setExpandedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }));
+    setExpandedGroups((prev) =>
+      compact
+        ? { [groupName]: !prev[groupName] }
+        : { ...prev, [groupName]: !prev[groupName] }
+    );
   }
 
-  return (
-    <div style={styles.container}>
-      <button
-        onClick={onToggleFeatured}
-        style={{
-          ...commonStyles.chip,
-          ...(showFeatured ? styles.featuredActive : {}),
-        }}
-      >
-        <Star size={12} fill={showFeatured ? colors.bg : 'none'} />
-        Destacadas
-      </button>
+  const clearButton = selectedTags.length > 0 && (
+    <button
+      onClick={() => selectedTags.forEach((t) => onToggleTag(t))}
+      style={styles.clearAll}
+    >
+      Limpiar filtros
+    </button>
+  );
 
-      {categories.map((category) => {
-        const isExpanded = expandedGroups[category.name];
-        const activeCount = category.tags.filter((t) => selectedTags.includes(t)).length;
-
-        return (
-          <div key={category.name} style={styles.group}>
-            <button
-              onClick={() => toggleGroup(category.name)}
-              style={styles.groupHeader}
-            >
-              <span>
-                {category.name}
-                {activeCount > 0 && (
-                  <span style={styles.badge}>{activeCount}</span>
-                )}
-              </span>
-              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            </button>
-
-            {isExpanded && (
-              <div style={styles.tags}>
-                {category.tags.map((tag) => {
-                  const isActive = selectedTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      onClick={() => onToggleTag(tag)}
-                      style={{
-                        ...commonStyles.chip,
-                        ...(isActive ? commonStyles.chipActive : {}),
-                      }}
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {selectedTags.length > 0 && (
+  function renderTags(category) {
+    return category.tags.map((tag) => {
+      const isActive = selectedTags.includes(tag);
+      return (
         <button
-          onClick={() => selectedTags.forEach((t) => onToggleTag(t))}
-          style={styles.clearAll}
+          key={tag}
+          onClick={() => onToggleTag(tag)}
+          style={{
+            ...commonStyles.chip,
+            ...(compact ? styles.compactTag : {}),
+            ...(isActive ? commonStyles.chipActive : {}),
+          }}
         >
-          Limpiar filtros
+          {tag}
         </button>
+      );
+    });
+  }
+
+  const openCategory = compact
+    ? categories.find((c) => expandedGroups[c.name])
+    : null;
+
+  return (
+    <div style={compact ? styles.compactWrapper : undefined}>
+      <div style={compact ? styles.compactRow : styles.container}>
+        <button
+          onClick={onToggleFeatured}
+          style={{
+            ...commonStyles.chip,
+            ...(showFeatured ? styles.featuredActive : {}),
+          }}
+        >
+          <Star size={12} fill={showFeatured ? colors.bg : 'none'} />
+          Destacadas
+        </button>
+
+        {categories.map((category) => {
+          const isExpanded = expandedGroups[category.name];
+          const activeCount = category.tags.filter((t) => selectedTags.includes(t)).length;
+
+          return (
+            <div key={category.name} style={compact ? styles.compactGroup : styles.group}>
+              <button
+                onClick={() => toggleGroup(category.name)}
+                style={{
+                  ...styles.groupHeader,
+                  ...(compact && isExpanded ? styles.groupHeaderOpen : {}),
+                }}
+              >
+                <span>
+                  {category.name}
+                  {activeCount > 0 && (
+                    <span style={styles.badge}>{activeCount}</span>
+                  )}
+                </span>
+                {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+
+              {!compact && isExpanded && (
+                <div style={styles.tags}>{renderTags(category)}</div>
+              )}
+            </div>
+          );
+        })}
+
+        {!compact && clearButton}
+      </div>
+
+      {openCategory && (
+        <div style={styles.compactPanel}>{renderTags(openCategory)}</div>
       )}
+      {compact && clearButton}
     </div>
   );
 }
@@ -84,10 +122,39 @@ const styles = {
     alignItems: 'flex-start',
     fontFamily: fonts.primary,
   },
+  compactWrapper: {
+    fontFamily: fonts.primary,
+    minWidth: 0,
+  },
+  // Una sola fila que se desliza; sin barra visible.
+  compactRow: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    gap: '6px',
+    overflowX: 'auto',
+    scrollbarWidth: 'none',
+    WebkitOverflowScrolling: 'touch',
+    margin: '0 -16px',
+    padding: '0 16px',
+  },
+  compactGroup: {
+    flexShrink: 0,
+  },
+  compactPanel: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px',
+    padding: '10px 0 2px',
+  },
+  compactTag: {
+    whiteSpace: 'normal',
+    textAlign: 'left',
+    padding: '6px 10px',
+  },
   featuredActive: {
     backgroundColor: colors.star,
     color: '#F3F2EF',
-    borderColor: colors.star,
+    border: `1px solid ${colors.star}`,
   },
   group: {
     position: 'relative',
@@ -99,6 +166,10 @@ const styles = {
     alignItems: 'center',
     gap: '6px',
     fontFamily: fonts.primary,
+  },
+  groupHeaderOpen: {
+    border: `1px solid ${colors.black}`,
+    color: colors.text,
   },
   badge: {
     backgroundColor: colors.paper,

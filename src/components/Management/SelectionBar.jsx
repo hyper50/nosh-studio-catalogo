@@ -276,6 +276,9 @@ const styles = {
     paddingTop: '7px',
   },
   tagChip: {
+    whiteSpace: 'normal',
+    textAlign: 'left',
+    maxWidth: '100%',
     padding: '7px 13px',
     fontSize: '13px',
     fontFamily: fonts.primary,

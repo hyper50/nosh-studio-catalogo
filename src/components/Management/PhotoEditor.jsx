@@ -127,6 +127,7 @@ export default function PhotoEditor({ photo, categories, onSave, onDelete, onClo
                         style={{
                           ...commonStyles.chip,
                           ...(selectedTags.includes(tag) ? commonStyles.chipActive : {}),
+                          ...wrapChip,
                           ...commonStyles.buttonSmall,
                         }}
                       >
@@ -182,6 +183,9 @@ export default function PhotoEditor({ photo, categories, onSave, onDelete, onClo
     </div>
   );
 }
+
+// Las etiquetas largas pasan a la línea siguiente en vez de salirse.
+const wrapChip = { whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%' };
 
 const styles = {
   imageSection: {

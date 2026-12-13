@@ -4,10 +4,16 @@ import imageCompression from 'browser-image-compression';
  * Tres versiones se generan de cada foto, todas en el navegador
  * antes de subir nada:
  *
- *   miniatura  400px  ~50KB   → cuadrícula de la galería
+ *   miniatura  800px  ~200KB  → cuadrícula de la galería
  *   pantalla  2560px  ~1.5MB  → visor y editor
  *   original  intacto         → descarga (no pasa por aquí)
+ *
+ * La miniatura era de 400px y 50KB y se veía pixelada en móviles y
+ * pantallas Retina, donde cada cuadro necesita el doble o el triple de
+ * píxeles. THUMBNAIL_VERSION marca las fotos que ya tienen la nueva.
  */
+
+export const THUMBNAIL_VERSION = 2;
 
 // Versión de pantalla: la que se ve al abrir una foto.
 export async function compressImage(file) {
@@ -27,13 +33,15 @@ export async function compressImage(file) {
   }
 }
 
-// Miniatura: diminuta a propósito, para que la cuadrícula vuele.
+// Miniatura: lo bastante grande para verse nítida a dos columnas en un
+// móvil y en pantallas Retina, y aun así ligera para que la cuadrícula vuele.
 export function generateThumbnail(file) {
   return imageCompression(file, {
-    maxSizeMB: 0.05,
-    maxWidthOrHeight: 400,
+    maxSizeMB: 0.25,
+    maxWidthOrHeight: 800,
     useWebWorker: true,
     fileType: 'image/jpeg',
+    initialQuality: 0.85,
   });
 }
 

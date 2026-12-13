@@ -219,6 +219,7 @@ export default function UploadModal({ categories, onUpload, onClose }) {
                       style={{
                         ...commonStyles.chip,
                         ...(selectedTags.includes(tag) ? commonStyles.chipActive : {}),
+                          ...wrapChip,
                       }}
                     >
                       {tag}
@@ -268,6 +269,9 @@ export default function UploadModal({ categories, onUpload, onClose }) {
     </div>
   );
 }
+
+// Las etiquetas largas pasan a la línea siguiente en vez de salirse.
+const wrapChip = { whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%' };
 
 const styles = {
   header: {

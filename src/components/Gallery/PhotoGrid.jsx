@@ -142,9 +142,10 @@ export default function PhotoGrid({
 const styles = {
   grid: {
     display: 'grid',
-    // 200 px de mínimo: seis columnas en el ancho completo de la app.
-    // Se probó con siete y Moisés prefirió seis.
-    gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+    // 200 px de mínimo: seis columnas en el ancho completo de la app
+    // (se probó con siete y Moisés prefirió seis). En un móvil el mínimo
+    // baja a media fila, para que salgan dos fotos por fila y no una.
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, calc(50% - 5px)), 1fr))',
     gap: '10px',
     padding: '0',
   },
