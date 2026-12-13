@@ -1,143 +1,252 @@
 import { useState } from 'react';
+import { Loader2, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { colors, fonts, radius, commonStyles } from '../../styles/theme';
-import NoshWordmark from '../Common/NoshWordmark';
+import { colors, fonts } from '../../styles/theme';
+
+// Página de entrada. Es la misma en las tres apps de Nosh (Lista de repasos es el
+// modelo): monograma de fondo, logotipo, nombre de la app, correo, contraseña y «Entrar».
+// Las medidas son las de esa página; no salen del tema porque no son las del resto de la app.
+
+function mensajeDeEntrada(err) {
+  if (err?.code === 'auth/network-request-failed') return 'No se pudo entrar. Comprueba la conexión.';
+  if (err?.code === 'auth/too-many-requests') return 'Demasiados intentos. Espera unos minutos.';
+  return 'Correo o contraseña incorrectos.';
+}
 
 export default function Login() {
+  const [modo, setModo] = useState('entrar'); // 'entrar' | 'olvido' | 'enviado'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, resetPassword } = useAuth();
+
+  function cambia(nuevo) {
+    setModo(nuevo);
+    setError('');
+    setPassword('');
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (loading) return;
     setError('');
     setLoading(true);
-    try {
-      await login(email, password);
-    } catch (err) {
-      setError('Credenciales incorrectas. Inténtalo de nuevo.');
+    if (modo === 'entrar') {
+      try {
+        await login(email.trim(), password);
+      } catch (err) {
+        setError(mensajeDeEntrada(err));
+      }
+    } else {
+      try {
+        await resetPassword(email.trim());
+        setModo('enviado');
+      } catch (err) {
+        if (err?.code === 'auth/invalid-email') setError('Ese correo no es válido.');
+        else if (err?.code === 'auth/network-request-failed') setError('No se pudo enviar. Comprueba la conexión.');
+        else if (err?.code === 'auth/too-many-requests') setError('Demasiados intentos. Espera unos minutos.');
+        // Un correo sin cuenta se trata igual que uno con cuenta: no se dice quién tiene acceso.
+        else setModo('enviado');
+      }
     }
     setLoading(false);
   }
 
+  const falta = !email.trim() || (modo === 'entrar' && !password);
+
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.logoSection}>
-          <NoshWordmark color={colors.black} width={200} />
-        </div>
-        <p style={styles.subtitle}>PORTFOLIO MANAGER</p>
-
-        <form onSubmit={handleSubmit} style={styles.form}>
-          {error && <div style={styles.error}>{error}</div>}
-
-          <div style={styles.field}>
-            <label style={styles.label}>EMAIL</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              style={commonStyles.input}
-              placeholder="tu@email.com"
-              required
-            />
-          </div>
-
-          <div style={styles.field}>
-            <label style={styles.label}>CONTRASEÑA</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={commonStyles.input}
-              placeholder="••••••••"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              ...commonStyles.button,
-              ...commonStyles.buttonPrimary,
-              width: '100%',
-              marginTop: '8px',
-              opacity: loading ? 0.6 : 1,
-            }}
-          >
-            {loading ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
-
-        <p style={styles.tagline}>Crafted with quiet precision.</p>
+    <main style={styles.pagina}>
+      <div aria-hidden="true" style={styles.fondo}>
+        <img src="/monograma.svg" alt="" style={styles.monograma} />
       </div>
-    </div>
+
+      <div style={styles.caja}>
+        <div style={styles.marca}>
+          <img src="/wordmark-tight.svg" alt="Nosh Studio" style={styles.logotipo} />
+          <p style={styles.rotulo}>Catálogo</p>
+        </div>
+
+        {modo === 'enviado' ? (
+          <p style={styles.nota}>
+            Si ese correo tiene acceso, recibirá en unos minutos un enlace para elegir una contraseña nueva.
+            Mira también en el correo no deseado.
+          </p>
+        ) : (
+          <form onSubmit={handleSubmit} style={styles.form}>
+            {modo === 'olvido' && (
+              <p style={styles.nota}>Escribe tu correo y te enviamos un enlace para elegir una contraseña nueva.</p>
+            )}
+
+            <label style={styles.campo}>
+              <Mail size={16} strokeWidth={1.5} color={colors.mineral} />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Correo"
+                aria-label="Correo"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                style={styles.input}
+              />
+            </label>
+
+            {modo === 'entrar' && (
+              <label style={styles.campo}>
+                <Lock size={16} strokeWidth={1.5} color={colors.mineral} />
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Contraseña"
+                  aria-label="Contraseña"
+                  autoComplete="current-password"
+                  style={styles.input}
+                />
+              </label>
+            )}
+
+            {error && <p style={styles.error}>{error}</p>}
+
+            <button
+              type="submit"
+              disabled={loading || falta}
+              style={{ ...styles.boton, ...(loading || falta ? styles.botonApagado : null) }}
+            >
+              {loading && <Loader2 size={15} strokeWidth={1.5} style={styles.gira} />}
+              {modo === 'entrar' ? (loading ? 'Entrando…' : 'Entrar') : loading ? 'Enviando…' : 'Enviar enlace'}
+            </button>
+          </form>
+        )}
+
+        <button type="button" onClick={() => cambia(modo === 'entrar' ? 'olvido' : 'entrar')} style={styles.enlace}>
+          {modo === 'entrar' ? 'He olvidado la contraseña' : 'Volver a entrar'}
+        </button>
+      </div>
+    </main>
   );
 }
 
 const styles = {
-  container: {
-    minHeight: '100vh',
+  pagina: {
+    position: 'relative',
+    minHeight: '100dvh',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '0 24px',
+    overflow: 'hidden',
+    backgroundColor: colors.paper,
+    fontFamily: fonts.primary,
+  },
+  fondo: {
+    position: 'fixed',
+    inset: 0,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bg,
-    padding: '20px',
-    fontFamily: fonts.primary,
+    pointerEvents: 'none',
+    userSelect: 'none',
   },
-  card: {
-    padding: '48px 40px',
+  monograma: {
+    width: '110%',
+    maxWidth: 'none',
+    opacity: 0.06,
+  },
+  caja: {
+    position: 'relative',
     width: '100%',
-    maxWidth: '400px',
-    textAlign: 'center',
+    maxWidth: '384px',
   },
-  logoSection: {
-    marginBottom: '8px',
+  marca: {
     display: 'flex',
-    justifyContent: 'center',
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginBottom: '40px',
   },
-  subtitle: {
+  logotipo: {
+    height: '40px',
+    width: 'auto',
+  },
+  rotulo: {
+    marginTop: '16px',
+    textTransform: 'uppercase',
+    letterSpacing: '0.16em',
+    fontWeight: 600,
+    fontSize: '0.66rem',
     color: colors.taupe,
-    fontSize: '12px',
-    fontWeight: '600',
-    letterSpacing: '0.1em',
-    marginBottom: '36px',
-    marginTop: '4px',
-    fontFamily: fonts.primary,
   },
   form: {
     display: 'flex',
     flexDirection: 'column',
     gap: '16px',
-    textAlign: 'left',
   },
-  field: {
+  nota: {
+    fontSize: '13px',
+    lineHeight: 1.5,
+    color: colors.mineral,
+    textAlign: 'center',
+  },
+  campo: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
+    alignItems: 'center',
+    gap: '8px',
+    backgroundColor: '#FFFFFF',
+    border: '1px solid #DDD8CE',
+    borderRadius: '14px',
+    padding: '10px 14px',
   },
-  label: {
-    fontSize: '12px',
-    color: colors.textSecondary,
-    fontWeight: '600',
-    letterSpacing: '0.1em',
+  input: {
+    flex: 1,
+    minWidth: 0,
+    border: 0,
+    outline: 0,
+    background: 'transparent',
     fontFamily: fonts.primary,
+    // 16 px: con menos, el iPhone amplía la página al tocar el campo.
+    fontSize: '16px',
+    color: colors.text,
   },
   error: {
-    backgroundColor: 'rgba(163, 56, 42, 0.08)',
-    border: `1px solid ${colors.danger}`,
+    fontSize: '12px',
     color: colors.danger,
-    padding: '10px 14px',
-    fontSize: '13px',
+    textAlign: 'center',
   },
-  tagline: {
-    color: colors.taupe,
-    fontSize: '11px',
-    letterSpacing: '0.02em',
-    marginTop: '32px',
+  boton: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    width: '100%',
+    padding: '14px',
+    border: 0,
+    borderRadius: '14px',
+    backgroundColor: colors.black,
+    color: colors.paper,
     fontFamily: fonts.primary,
+    fontSize: '14px',
+    fontWeight: 500,
+    lineHeight: '20px',
+    cursor: 'pointer',
+  },
+  botonApagado: {
+    opacity: 0.4,
+    cursor: 'not-allowed',
+  },
+  gira: {
+    animation: 'gira 1s linear infinite',
+  },
+  enlace: {
+    display: 'block',
+    margin: '20px auto 0',
+    border: 0,
+    background: 'none',
+    fontFamily: fonts.primary,
+    fontSize: '12px',
+    color: colors.taupe,
+    cursor: 'pointer',
   },
 };

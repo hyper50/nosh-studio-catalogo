@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   updatePassword,
   updateProfile,
 } from 'firebase/auth';
@@ -26,6 +27,12 @@ export function AuthProvider({ children }) {
 
   async function logout() {
     return signOut(auth);
+  }
+
+  // Correo con un enlace para elegir una contraseña nueva (lo envía Firebase, en español).
+  async function resetPassword(email) {
+    auth.languageCode = 'es';
+    return sendPasswordResetEmail(auth, email);
   }
 
   async function changePassword(newPassword) {
@@ -71,6 +78,7 @@ export function AuthProvider({ children }) {
     userProfile,
     login,
     logout,
+    resetPassword,
     changePassword,
     updateUserProfile,
   };

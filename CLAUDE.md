@@ -73,6 +73,8 @@ Las reglas de Firestore y de Storage exigen usuario autenticado para leer y escr
 
 **`colors.white` no es blanco.** La app nació con tema oscuro y se pasó a claro cambiando los valores del tema. `colors.white` quedó como "color de énfasis" y vale negro cálido. En código nuevo usa `colors.text`, `colors.black` o `colors.paper`, que dicen lo que son. Sobre fondos oscuros (barra superior, visor a pantalla completa) el texto claro se escribe con `colors.navText` o `#F3F2EF`.
 
+**La página de entrada es la misma en las tres apps de Nosh** (decisión de Moisés del 13/12/2026: Lista de repasos, Catálogo y Actas, cada una con sus usuarios pero con la misma entrada). El modelo es la de Lista de repasos: monograma de fondo, logotipo de 40 px, nombre de la app («Catálogo»), campos blancos de radio 14 px con icono y botón negro. Por eso `Auth/Login.jsx` lleva sus medidas escritas y no usa las del tema (que no tiene esquinas redondeadas); no «corregirlo» para que se parezca al resto de la app. Usa `public/monograma.svg` y `public/wordmark-tight.svg`, los mismos ficheros que las otras dos. «He olvidado la contraseña» envía el correo de Firebase con el enlace (`resetPassword` en `AuthContext.jsx`) y enseña el mismo aviso exista o no la cuenta. En la vista previa, `?login` arranca sin sesión para ver esta página.
+
 ## Marca
 
 La app sigue la identidad de Nosh Studio de 2026. Lo que aplica aquí:
